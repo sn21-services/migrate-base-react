@@ -60,7 +60,11 @@ export type ProductQueryParams = {
   select?: string;
 };
 
-export type ProductFormValues = Omit<ProductItem, 'thumbnail' | 'images'> & {
+export type ProductFormValues = Omit<
+  TypeProductInfo,
+  'thumbnail' | 'images'
+> & {
+  id?: number;
   thumbnail: UploadFile[];
   images: UploadFile[];
 };

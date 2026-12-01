@@ -70,7 +70,9 @@ export default function Products() {
 
   const handleFormSubmit = (payload: TypeProductInfo) => {
     if (editingItem) {
-      updateMutation.mutate({ id: editingItem.id, data: payload });
+      if (editingItem.id !== undefined) {
+        updateMutation.mutate({ id: editingItem.id, data: payload });
+      }
     } else {
       addMutation.mutate(payload);
     }

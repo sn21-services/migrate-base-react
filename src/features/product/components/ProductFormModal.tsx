@@ -38,7 +38,7 @@ export default function ProductFormModal({
   onSubmit,
   onClose,
 }: ProductFormModalProps) {
-  const [form] = useForm<TypeProductInfo>();
+  const [form] = useForm<ProductFormValues>();
 
   const { categoryData, isLoading: isLoadingCategory } = useCategoryList();
 
