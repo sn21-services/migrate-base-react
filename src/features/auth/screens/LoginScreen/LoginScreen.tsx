@@ -8,6 +8,7 @@ import {
 import type { TypeLogin } from '../../types/auth.types';
 import { Button } from 'antd';
 import { useLogin } from '../../services/auth.services';
+import { LockFilled, UserOutlined } from '@ant-design/icons';
 
 const LoginScreen = () => {
   const [form] = useForm<TypeLogin>();
@@ -38,10 +39,14 @@ const LoginScreen = () => {
           }}
         >
           <FormField name="username" label="User name:">
-            <InputField placeholder="Enter Username" />
+            <InputField
+              placeholder="Enter Username"
+              prefix={<UserOutlined />}
+            />
           </FormField>
           <FormField name="password" label="Password">
             <InputPasswordField
+              prefix={<LockFilled />}
               type={'password'}
               placeholder="Enter password"
             />
