@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import type { ProductItem, TypeProductInfo } from '../types/product.types';
+import type {
+  ProductFormValues,
+  TypeProductInfo,
+} from '../types/product.types';
 import {
   AppForm,
   FormField,
@@ -8,14 +10,7 @@ import {
   UploadField,
   useForm,
 } from '@/components/Form';
-import {
-  Button,
-  Input,
-  Modal,
-  Select,
-  type UploadFile,
-  type UploadProps,
-} from 'antd';
+import { Button, Input, Modal, Select, type UploadFile } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import {
   DEFAULT_FORM_VALUES,
@@ -23,14 +18,19 @@ import {
   useCategoryList,
 } from '../services/product.services';
 import { productYupSchema } from '../schemas/product.schemas';
+import type { UploadChangeParam } from 'antd/es/upload';
 
 interface ProductFormModalProps {
   open: boolean;
-  editingItem: ProductItem | null;
+  editingItem: ProductFormValues | null;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (payload: TypeProductInfo) => void;
 }
+
+const normFile = (e: UploadChangeParam<UploadFile> | UploadFile[]) =>
+  Array.isArray(e) ? e : e?.fileList || [];
+
 export default function ProductFormModal({
   open,
   editingItem,
@@ -38,82 +38,25 @@ export default function ProductFormModal({
   onSubmit,
   onClose,
 }: ProductFormModalProps) {
-  const [thumbnailFileList, setThumbnailFileList] = useState<UploadFile[]>(
-    editingItem?.thumbnail
-      ? [
-          {
-            uid: window.crypto.randomUUID(),
-            name: 'thumbnail.png',
-            status: 'done',
-            url: editingItem.thumbnail,
-          },
-        ]
-      : []
-  );
-
-  const [imagesFileList, setImagesFileList] = useState<UploadFile[]>(() =>
-    (editingItem?.images || []).map((url, idx) => ({
-      uid: window.crypto.randomUUID(),
-      name: `image-${idx + 1}.png`,
-      status: 'done',
-      url,
-    }))
-  );
-
   const [form] = useForm<TypeProductInfo>();
+
   const { categoryData, isLoading: isLoadingCategory } = useCategoryList();
 
   const handleCloseModal = () => {
-    thumbnailFileList.forEach(file => {
-      if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
-    });
-    imagesFileList.forEach(file => {
-      if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
-    });
-    setImagesFileList([]);
-    setThumbnailFileList([]);
     form.resetFields();
     onClose();
   };
 
-  const handleThumbnailChange: UploadProps['onChange'] = ({ fileList }) => {
-    const lastFile = fileList.slice(-1);
-    if (lastFile.length > 0) {
-      const file = lastFile[0];
-      if (!file.url && file.originFileObj) {
-        file.url = URL.createObjectURL(file.originFileObj);
-      }
-      setThumbnailFileList([file]);
-      form.setFieldValue('thumbnail', file.url || '');
-    } else {
-      if (thumbnailFileList[0]?.url?.startsWith('blob:')) {
-        URL.revokeObjectURL(thumbnailFileList[0].url);
-      }
-      setThumbnailFileList([]);
-      form.setFieldValue('thumbnail', '');
-    }
+  const handleFinish = (data: ProductFormValues) => {
+    const formattedData: TypeProductInfo = {
+      ...data,
+      thumbnail: data.thumbnail?.[0]?.url || data.thumbnail?.[0]?.name,
+      images: (data.images || []).map(
+        (file: UploadFile) => file?.url || file.name
+      ),
+    };
+    onSubmit(formatProductPayload(formattedData));
   };
-
-  const handleImageChange: UploadProps['onChange'] = ({ fileList }) => {
-    const updateList = fileList.map(file => {
-      if (!file.url && file.originFileObj) {
-        file.url = URL.createObjectURL(file.originFileObj);
-      }
-      return file;
-    });
-    setImagesFileList(updateList);
-    const ImagesUrl = updateList
-      .map(file => file.url)
-      .filter((url): url is string => Boolean(url));
-    form.setFieldValue('images', ImagesUrl);
-  };
-
-  const handleFinish = (data: TypeProductInfo) => {
-    onSubmit(formatProductPayload(data));
-  };
-  if (editingItem) {
-    form.setFieldsValue(editingItem);
-  }
   return (
     <Modal
       open={open}
@@ -121,12 +64,13 @@ export default function ProductFormModal({
       width={800}
       onCancel={handleCloseModal}
       footer={null}
-      forceRender
     >
       <AppForm
         form={form}
         onFinish={handleFinish}
-        initialValues={DEFAULT_FORM_VALUES}
+        initialValues={
+          editingItem || { ...DEFAULT_FORM_VALUES, thumbnail: [], images: [] }
+        }
         schema={productYupSchema}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
@@ -207,12 +151,12 @@ export default function ProductFormModal({
             <FormField
               label="Danh sách link ảnh (Images - Nhấn Enter sau mỗi link)"
               name="images"
+              valuePropName="fileList"
+              getValueFromEvent={normFile}
             >
               <UploadField
                 accept="image/*"
                 beforeUpload={() => false}
-                fileList={imagesFileList}
-                onChange={handleImageChange}
                 multiple
                 listType="picture"
               >
@@ -242,12 +186,15 @@ export default function ProductFormModal({
             />
           </FormField>
 
-          <FormField label="Ảnh đại diện (Thumbnail)" name="thumbnail">
+          <FormField
+            label="Ảnh đại diện (Thumbnail)"
+            name="thumbnail"
+            getValueFromEvent={normFile}
+            valuePropName="fileList"
+          >
             <UploadField
               accept="image/*"
               beforeUpload={() => false}
-              fileList={thumbnailFileList}
-              onChange={handleThumbnailChange}
               listType="picture"
               maxCount={1}
             >

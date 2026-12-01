@@ -1,3 +1,5 @@
+import type { UploadFile } from 'antd';
+
 export type ProductReview = {
   rating: number;
   comment: string;
@@ -56,4 +58,9 @@ export type ProductQueryParams = {
   sortBy?: 'title' | 'price' | 'rating';
   order?: 'asc' | 'desc';
   select?: string;
+};
+
+export type ProductFormValues = Omit<ProductItem, 'thumbnail' | 'images'> & {
+  thumbnail: UploadFile[];
+  images: UploadFile[];
 };

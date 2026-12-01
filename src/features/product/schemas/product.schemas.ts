@@ -44,6 +44,17 @@ export const productYupSchema = yup.object({
     .integer()
     .min(1, 'Số lượng đặt tối thiểu là 1')
     .default(1),
-  thumbnail: yup.string().default(''),
-  images: yup.array().of(yup.string().required()).default([]),
+  // Trong productYupSchema:
+
+  // 1. Sửa thumbnail từ yup.string() thành yup.array()
+  thumbnail: yup
+    .array()
+    .min(1, 'Vui lòng chọn ảnh đại diện') // Hoặc bỏ .min(1) nếu không bắt buộc
+    .required('Vui lòng chọn ảnh đại diện'),
+
+  // 2. Sửa images từ yup.array().of(yup.string()) thành yup.array()
+  images: yup
+    .array()
+    .min(1, 'Vui lòng chọn ít nhất 1 ảnh') // Hoặc bỏ .min(1) nếu không bắt buộc
+    .default([]),
 });

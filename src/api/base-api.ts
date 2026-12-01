@@ -8,6 +8,7 @@ import createAuthRefreshInterceptor from 'axios-auth-refresh';
 import { STATUS_CODE } from '@/constants/app.constants';
 import { toSnakeCase, toCamel } from '@/helpers/convert-object.helpers';
 import { useAuthStore } from '@/features/auth/stores/auth.store';
+import { Refresh } from '@/features/auth';
 
 const BASE_URL_API = import.meta.env.VITE_BASE_API;
 

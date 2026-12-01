@@ -1,14 +1,20 @@
 import { Button, Image, Input, Popconfirm, Rate, Select, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
-import type { ProductItem, TypeProductInfo } from '../../types/product.types';
+import type {
+  ProductFormValues,
+  ProductItem,
+  TypeProductInfo,
+} from '../../types/product.types';
 import ProductFormModal from '../../components/ProductFormModal';
 import ProductDetailModal from '../../components/ProductDetailModal';
 import useProductsQuery from '../../hooks/useProductsQuery';
 
 export default function Products() {
   const [openFormModal, setOpenFormModal] = useState(false);
-  const [editingItem, setEditingItem] = useState<ProductItem | null>(null);
+  const [editingItem, setEditingItem] = useState<ProductFormValues | null>(
+    null
+  );
 
   const handleCloseForm = () => {
     setOpenFormModal(false);
@@ -37,6 +43,30 @@ export default function Products() {
     updateMutation,
     deletedMutation,
   } = useProductsQuery(handleCloseForm);
+
+  const handleOpenCreate = () => {
+    setEditingItem(null);
+    setOpenFormModal(true);
+  };
+  const mapRecordToFormValue = (record: ProductItem): ProductFormValues => ({
+    ...record,
+    thumbnail: record.thumbnail
+      ? [
+          {
+            uid: crypto.randomUUID(),
+            name: 'thumbnail.png',
+            status: 'done',
+            url: record.thumbnail,
+          },
+        ]
+      : [],
+    images: (record.images || []).map((url, index) => ({
+      uid: crypto.randomUUID(),
+      name: `image-${index + 1}.png`,
+      status: 'done',
+      url,
+    })),
+  });
 
   const handleFormSubmit = (payload: TypeProductInfo) => {
     if (editingItem) {
@@ -102,7 +132,7 @@ export default function Products() {
           </Button>
           <Button
             onClick={() => {
-              setEditingItem(record);
+              setEditingItem(mapRecordToFormValue(record));
               setOpenFormModal(true);
             }}
           >
@@ -166,13 +196,7 @@ export default function Products() {
           <Button onClick={handleReset}>Đặt lại</Button>
         )}
 
-        <Button
-          type="primary"
-          onClick={() => {
-            setEditingItem(null);
-            setOpenFormModal(true);
-          }}
-        >
+        <Button type="primary" onClick={handleOpenCreate}>
           Thêm sản phẩm
         </Button>
       </div>
