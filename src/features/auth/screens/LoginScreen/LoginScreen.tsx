@@ -47,6 +47,7 @@ const LoginScreen = () => {
           <FormField name="password" label="Password">
             <InputPasswordField
               prefix={<LockFilled />}
+              allowClear
               type={'password'}
               placeholder="Enter password"
             />
