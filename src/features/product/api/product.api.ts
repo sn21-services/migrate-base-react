@@ -18,7 +18,7 @@ export const getProductsApi = (
   });
 };
 
-export const GetProductDetailApi = (
+export const getProductDetailApi = (
   id: number | string
 ): Promise<AxiosResponse<ProductItem>> => {
   return instanceApi.get(ProductsEndPoint.GET_DETAIL(id));

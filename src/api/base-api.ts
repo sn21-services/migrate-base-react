@@ -75,10 +75,6 @@ const refreshAuthLogic = async (failedRequest: AxiosError) => {
       user: user!,
     });
 
-    if (failedRequest.response?.config?.headers) {
-      failedRequest.response.config.headers.Authorization = `Bearer ${newAccessToken}`;
-    }
-
     return Promise.resolve();
   } catch (refreshError) {
     useAuthStore.getState().logout();

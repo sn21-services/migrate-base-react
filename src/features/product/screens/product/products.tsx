@@ -1,5 +1,4 @@
-import { Button, Image, Input, Popconfirm, Rate, Select, Table } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Button, message } from 'antd';
 import { useState } from 'react';
 import type {
   ProductFormValues,
@@ -8,45 +7,58 @@ import type {
 } from '../../types/product.types';
 import ProductFormModal from '../../components/ProductFormModal';
 import ProductDetailModal from '../../components/ProductDetailModal';
-import useProductsQuery from '../../hooks/useProductsQuery';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useAddMutation,
+  useDeletedMutation,
+  useUpdateMutation,
+} from '../../services/product.services';
+import useProductsList from '../../hooks/useProductsList';
+import useProductSearchParams from '../../hooks/useProductSearchParams';
+import useProductSearchInput from '../../hooks/useProductSearchInput';
+import useProductDetail from '../../hooks/useProductDetail';
+import ProductTable from '../../components/ProductTable';
+import ProductToolbar from '../../components/ProductToolbar';
 
 export default function Products() {
+  const queryClient = useQueryClient();
   const [openFormModal, setOpenFormModal] = useState(false);
   const [editingItem, setEditingItem] = useState<ProductFormValues | null>(
     null
   );
 
+  const {
+    searchText,
+    currentPage,
+    pageSize,
+    queryParams,
+    resetUrlParams,
+    sortOption,
+    updateUrlParams,
+  } = useProductSearchParams();
+
+  const { inputValue, setInputValue } = useProductSearchInput({
+    searchText,
+    onSearchChange: updateUrlParams,
+  });
+
+  const { products, total, isError, isLoading, refetch } =
+    useProductsList(queryParams);
+
+  const {
+    productDetail,
+    isLoadingDetail,
+    selectedProductId,
+    setSelectedProductId,
+  } = useProductDetail();
+  const { mutate: addProduct, isPending: addLoading } = useAddMutation();
+  const { mutate: updateProduct, isPending: updateLoading } =
+    useUpdateMutation();
+  const { mutate: deletedProduct } = useDeletedMutation();
+
   const handleCloseForm = () => {
     setOpenFormModal(false);
     setEditingItem(null);
-  };
-
-  const {
-    products,
-    total,
-    isLoading,
-    isError,
-    refetch,
-    currentPage,
-    pageSize,
-    searchText,
-    sortOption,
-    inputValue,
-    setInputValue,
-    updateUrlParams,
-    handleReset,
-    selectedProductId,
-    setSelectedProductId,
-    productDetail,
-    isLoadingDetail,
-    addMutation,
-    updateMutation,
-    deletedMutation,
-  } = useProductsQuery(handleCloseForm);
-
-  const handleOpenCreate = () => {
-    setEditingItem(null);
-    setOpenFormModal(true);
   };
   const mapRecordToFormValue = (record: ProductItem): ProductFormValues => ({
     ...record,
@@ -68,89 +80,56 @@ export default function Products() {
     })),
   });
 
-  const handleFormSubmit = (payload: TypeProductInfo) => {
-    if (editingItem) {
-      if (editingItem.id !== undefined) {
-        updateMutation.mutate({ id: editingItem.id, data: payload });
-      }
-    } else {
-      addMutation.mutate(payload);
-    }
+  const handleOpenCreate = () => {
+    setEditingItem(null);
+    setOpenFormModal(true);
   };
 
-  const columns: ColumnsType<ProductItem> = [
-    { title: 'ID', dataIndex: 'id', key: 'id' },
-    {
-      title: 'Ảnh',
-      dataIndex: 'thumbnail',
-      key: 'thumbnail',
-      render: (url: string, record) => (
-        <Image
-          src={url}
-          alt={record.title}
-          width={48}
-          height={48}
-          className="rounded object-cover"
-        />
-      ),
-    },
-    {
-      title: 'Tên sản phẩm',
-      dataIndex: 'title',
-      key: 'title',
-      render: (text: string, record) => (
-        <div>
-          <div className="font-medium">{text}</div>
-          {record.brand && (
-            <div className="text-xs text-gray-400">{record.brand}</div>
-          )}
-        </div>
-      ),
-    },
-    { title: 'Danh mục', dataIndex: 'category', key: 'category' },
-    {
-      title: 'Giá',
-      dataIndex: 'price',
-      key: 'price',
-      render: (price: number) => `$${price}`,
-    },
-    {
-      title: 'Đánh giá',
-      dataIndex: 'rating',
-      key: 'rating',
-      render: (rating: number) => <Rate disabled allowHalf value={rating} />,
-    },
-    { title: 'Tồn kho', dataIndex: 'stock', key: 'stock' },
-    {
-      title: 'Hành động',
-      key: 'action',
-      render: (_, record) => (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="primary"
-            onClick={() => setSelectedProductId(record.id)}
-          >
-            Chi tiết
-          </Button>
-          <Button
-            onClick={() => {
-              setEditingItem(mapRecordToFormValue(record));
-              setOpenFormModal(true);
-            }}
-          >
-            Sửa
-          </Button>
-          <Popconfirm
-            title="Xóa"
-            description="Bạn có chắc chắn muốn xóa?"
-            onConfirm={() => deletedMutation.mutate(record.id)}
-          >
-            <Button danger>Xóa</Button>
-          </Popconfirm>
-        </div>
-      ),
-    },
-  ];
+  const handleOpenEdit = (record: ProductItem) => {
+    setEditingItem(mapRecordToFormValue(record));
+    setOpenFormModal(true);
+  };
+
+  const handleDeleted = (id: number) => {
+    deletedProduct(id, {
+      onSuccess: () => {
+        message.success('Xóa sản phẩm thành công!');
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+      },
+      onError: () => {
+        message.error('Xóa sản phẩm thất bại!');
+      },
+    });
+  };
+
+  const handleFormSubmit = (payload: TypeProductInfo) => {
+    if (editingItem && editingItem.id !== undefined) {
+      updateProduct(
+        { id: editingItem.id, data: payload },
+        {
+          onSuccess: () => {
+            message.success('Cập nhật sản phẩm thành công!');
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            handleCloseForm();
+          },
+          onError: () => {
+            message.error('Cập nhật sản phẩm thất bại!');
+          },
+        }
+      );
+    } else {
+      addProduct(payload, {
+        onSuccess: () => {
+          message.success('Thêm sản phẩm thành công!');
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+          handleCloseForm();
+        },
+        onError: () => {
+          message.error('Thêm sản phẩm thất bại!');
+        },
+      });
+    }
+  };
 
   if (isError) {
     return (
@@ -165,57 +144,29 @@ export default function Products() {
     <div className="p-4">
       <h2 className="font-bold text-2xl mb-2">Products</h2>
 
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <Input.Search
-          placeholder="Nhập tên sản phẩm"
-          enterButton="Tìm kiếm"
-          allowClear
-          value={inputValue}
-          onSearch={val => {
-            setInputValue(val);
-            updateUrlParams({ q: val.trim(), page: '1' });
-          }}
-          onChange={e => setInputValue(e.target.value)}
-          style={{ flex: 1 }}
-        />
+      <ProductToolbar
+        inputValue={inputValue}
+        searchText={searchText}
+        onCreate={handleOpenCreate}
+        onReset={resetUrlParams}
+        onInputChange={setInputValue}
+        onSearch={val => updateUrlParams({ q: val.trim(), page: '1' })}
+        onSortChange={val => updateUrlParams({ sort: val, page: '1' })}
+        sortOption={sortOption}
+      />
 
-        <Select
-          value={sortOption}
-          onChange={val => updateUrlParams({ sort: val, page: '1' })}
-          getPopupContainer={trigger => trigger.parentElement}
-          style={{ width: 200 }}
-          options={[
-            { value: 'default', label: 'Sắp xếp: Mặc định' },
-            { value: 'title-asc', label: 'Tên: A -> Z' },
-            { value: 'title-desc', label: 'Tên: Z -> A' },
-            { value: 'price-asc', label: 'Giá: Thấp → Cao' },
-            { value: 'price-desc', label: 'Giá: Cao → Thấp' },
-            { value: 'rating-desc', label: 'Đánh giá: Cao nhất' },
-          ]}
-        />
-
-        {(searchText || sortOption !== 'default') && (
-          <Button onClick={handleReset}>Đặt lại</Button>
-        )}
-
-        <Button type="primary" onClick={handleOpenCreate}>
-          Thêm sản phẩm
-        </Button>
-      </div>
-
-      <Table
-        rowKey="id"
-        loading={isLoading}
-        dataSource={products}
-        columns={columns}
-        pagination={{
-          current: currentPage,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          onChange: (page, size) =>
-            updateUrlParams({ page: String(page), limit: String(size) }),
-        }}
+      <ProductTable
+        products={products}
+        total={total}
+        currentPage={currentPage}
+        isLoading={isLoading}
+        onPageChange={(page, size) =>
+          updateUrlParams({ page: String(page), limit: String(size) })
+        }
+        onViewDetail={setSelectedProductId}
+        pageSize={pageSize}
+        onDelete={handleDeleted}
+        onEdit={handleOpenEdit}
       />
 
       <ProductDetailModal
@@ -236,7 +187,7 @@ export default function Products() {
         }
         open={openFormModal}
         editingItem={editingItem}
-        isSubmitting={addMutation.isPending || updateMutation.isPending}
+        isSubmitting={editingItem ? updateLoading : addLoading}
         onClose={handleCloseForm}
         onSubmit={handleFormSubmit}
       />

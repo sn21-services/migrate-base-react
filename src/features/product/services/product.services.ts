@@ -1,43 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ProductItem, TypeProductInfo } from '../types/product.types';
 import { ProductPathEnum } from '../constants/product.path';
 import { instanceApi } from '@/api/base-api';
 import type { ReactNode } from 'react';
+import {
+  addProductApi,
+  deletedProductApi,
+  updateProductApi,
+} from '../api/product.api';
 
 export const formatProductPayload = (
   data: TypeProductInfo
 ): TypeProductInfo => {
-  const stock = Number(data.stock) || 0;
-
   return {
-    title: data.title?.trim() || '',
-    description: data.description?.trim() || '',
-    category: data.category || '',
-    price: Number(data.price) || 0,
-    discountPercentage: Number(data.discountPercentage) || 0,
-    rating: Number(data.rating) || 0,
-    stock,
-    tags: data.tags || [],
-    brand: data.brand?.trim() || '',
-    sku: data.sku?.trim() || '',
-    weight: Number(data.weight) || 0,
-    dimensions: {
-      width: Number(data.dimensions?.width) || 0,
-      height: Number(data.dimensions?.height) || 0,
-      depth: Number(data.dimensions?.depth) || 0,
-    },
-    warrantyInformation: data.warrantyInformation || '',
-    shippingInformation: data.shippingInformation || '',
-    availabilityStatus: stock > 0 ? 'In Stock' : 'Out of Stock',
-    reviews: data.reviews || [],
-    returnPolicy: data.returnPolicy || '',
-    minimumOrderQuantity: Number(data.minimumOrderQuantity) || 1,
-    meta: {
-      createdAt: data.meta?.createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      barcode: data.meta?.barcode || '',
-      qrCode: data.meta?.qrCode || '',
-    },
+    ...data,
     thumbnail: data.thumbnail || '',
     images:
       Array.isArray(data.images) && data.images.length > 0 ? data.images : [],
@@ -85,3 +61,27 @@ export type objectItem = {
   label: string;
   render?: (product: ProductItem) => ReactNode;
 };
+
+export function useAddMutation() {
+  return useMutation({
+    mutationFn: (newData: TypeProductInfo) => addProductApi(newData),
+  });
+}
+
+export function useUpdateMutation() {
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: number | string;
+      data: Partial<TypeProductInfo>;
+    }) => updateProductApi(id, data),
+  });
+}
+
+export function useDeletedMutation() {
+  return useMutation({
+    mutationFn: (id: number | string) => deletedProductApi(id),
+  });
+}
