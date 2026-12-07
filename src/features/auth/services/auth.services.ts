@@ -10,8 +10,8 @@ import {
   postAuthProfileApi,
 } from '@/features/auth';
 import { useNavigate } from 'react-router';
-import { message } from 'antd';
 import type { AxiosError } from 'axios';
+import AppMessage from '@/components/Form/AppMessage/AppMessage';
 
 export const useAuthProfile = () => {
   const { setAuth } = useAuthStore();
@@ -49,14 +49,14 @@ export const useLogin = () => {
     },
     onSuccess: (data: UserInfoType) => {
       setAuth(data);
-      message.success('Đăng nhập thành công!');
+      AppMessage.success('Đăng nhập thành công!');
       navigate('/');
     },
-    onError: (error: AxiosError<{ message?: string }>) => {
+    onError: (err: AxiosError<{ message?: string }>) => {
       const errorMsg =
-        error?.response?.data?.message ??
+        err?.response?.data?.message ??
         'Tên đăng nhập hoặc mật khẩu không đúng!';
-      message.error(errorMsg);
+      AppMessage.error(errorMsg);
     },
   });
 };

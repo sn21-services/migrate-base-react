@@ -1,4 +1,4 @@
-import { Button, message } from 'antd';
+import { Button } from 'antd';
 import { useState } from 'react';
 import type {
   ProductFormValues,
@@ -19,6 +19,7 @@ import useProductSearchInput from '../../hooks/useProductSearchInput';
 import useProductDetail from '../../hooks/useProductDetail';
 import ProductTable from '../../components/ProductTable';
 import ProductToolbar from '../../components/ProductToolbar';
+import AppMessage from '@/components/Form/AppMessage/AppMessage';
 
 export default function Products() {
   const queryClient = useQueryClient();
@@ -26,6 +27,8 @@ export default function Products() {
   const [editingItem, setEditingItem] = useState<ProductFormValues | null>(
     null
   );
+
+  const { success, error } = AppMessage;
 
   const {
     searchText,
@@ -93,11 +96,11 @@ export default function Products() {
   const handleDeleted = (id: number) => {
     deletedProduct(id, {
       onSuccess: () => {
-        message.success('Xóa sản phẩm thành công!');
+        success('Xóa sản phẩm thành công!');
         queryClient.invalidateQueries({ queryKey: ['products'] });
       },
       onError: () => {
-        message.error('Xóa sản phẩm thất bại!');
+        error('Xóa sản phẩm thất bại!');
       },
     });
   };
@@ -108,24 +111,24 @@ export default function Products() {
         { id: editingItem.id, data: payload },
         {
           onSuccess: () => {
-            message.success('Cập nhật sản phẩm thành công!');
+            success('Cập nhật sản phẩm thành công!');
             queryClient.invalidateQueries({ queryKey: ['products'] });
             handleCloseForm();
           },
           onError: () => {
-            message.error('Cập nhật sản phẩm thất bại!');
+            error('Cập nhật sản phẩm thất bại!');
           },
         }
       );
     } else {
       addProduct(payload, {
         onSuccess: () => {
-          message.success('Thêm sản phẩm thành công!');
+          success('Thêm sản phẩm thành công!');
           queryClient.invalidateQueries({ queryKey: ['products'] });
           handleCloseForm();
         },
         onError: () => {
-          message.error('Thêm sản phẩm thất bại!');
+          error('Thêm sản phẩm thất bại!');
         },
       });
     }

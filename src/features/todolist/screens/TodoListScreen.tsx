@@ -7,8 +7,9 @@ import {
   updateTodoApi,
 } from '../api/todo.api';
 import type { TodoFormValues, TodoList } from '../types/todolist.types';
-import { Button, Input, message, Select, Switch, Table } from 'antd';
+import { Button, Input, Select, Switch, Table } from 'antd';
 import { useMemo, useState } from 'react';
+import AppMessage from '@/components/Form/AppMessage/AppMessage';
 
 export const TodoListPage = () => {
   const [form] = useForm<TodoFormValues>();
@@ -97,13 +98,13 @@ export const TodoListPage = () => {
   const createMutation = useMutation({
     mutationFn: (newData: TodoFormValues) => createTodoApi(newData),
     onSuccess: () => {
-      message.success('Thêm công việc thành công!');
+      AppMessage.success('Thêm công việc thành công!');
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
       form.resetFields();
       setStatusFilter('all');
     },
     onError: () => {
-      message.error('Thêm công việc thất bại!');
+      AppMessage.error('Thêm công việc thất bại!');
     },
   });
 
@@ -115,21 +116,21 @@ export const TodoListPage = () => {
     mutationFn: ({ id, data }: { id: string; data: Partial<TodoList> }) =>
       updateTodoApi(id, data),
     onSuccess: () => {
-      message.success('Cập nhật công việc thành công!');
+      AppMessage.success('Cập nhật công việc thành công!');
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
       setEditingItem(null);
       handleResetField();
       setStatusFilter('all');
     },
     onError: () => {
-      message.error('Cập nhật công việc thất bại!');
+      AppMessage.error('Cập nhật công việc thất bại!');
     },
   });
 
   const deletedMutation = useMutation({
     mutationFn: (id: string) => deletedTodoApi(id),
     onSuccess: () => {
-      message.success('Xóa công việc thành công!');
+      AppMessage.success('Xóa công việc thành công!');
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
       if (editingItem) {
         setEditingItem(null);
@@ -137,7 +138,7 @@ export const TodoListPage = () => {
       }
     },
     onError: () => {
-      message.error('Xóa công việc thất bại!');
+      AppMessage.error('Xóa công việc thất bại!');
     },
   });
 
