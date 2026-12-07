@@ -94,10 +94,6 @@ export default function ProductFormModal({
           <FormField label="Thương hiệu (Brand)" name="brand">
             <InputField placeholder="Ví dụ: Apple, Samsung..." />
           </FormField>
-
-          <FormField label="Mã SKU" name="sku">
-            <InputField placeholder="Ví dụ: IP16-PM-256" />
-          </FormField>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4">
@@ -121,28 +117,6 @@ export default function ProductFormModal({
 
           <FormField label="Tồn kho" name="stock">
             <InputNumberField min={0} className="w-full" placeholder="1" />
-          </FormField>
-
-          <FormField label="Đặt tối thiểu" name="minimumOrderQuantity">
-            <InputNumberField min={1} className="w-full" placeholder="1" />
-          </FormField>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4">
-          <FormField label="Trọng lượng (g)" name="weight">
-            <InputNumberField min={0} className="w-full" placeholder="0" />
-          </FormField>
-
-          <FormField label="Rộng (Width)" name={['dimensions', 'width']}>
-            <InputNumberField min={0} className="w-full" placeholder="0" />
-          </FormField>
-
-          <FormField label="Cao (Height)" name={['dimensions', 'height']}>
-            <InputNumberField min={0} className="w-full" placeholder="0" />
-          </FormField>
-
-          <FormField label="Sâu (Depth)" name={['dimensions', 'depth']}>
-            <InputNumberField min={0} className="w-full" placeholder="0" />
           </FormField>
         </div>
 
@@ -177,15 +151,6 @@ export default function ProductFormModal({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-          <FormField label="Tags (Nhấn Enter để thêm)" name="tags">
-            <Select
-              mode="tags"
-              style={{ width: '100%' }}
-              placeholder="Nhập tag rồi nhấn Enter"
-              tokenSeparators={[',']}
-            />
-          </FormField>
-
           <FormField
             label="Ảnh đại diện (Thumbnail)"
             name="thumbnail"
@@ -202,20 +167,6 @@ export default function ProductFormModal({
                 Upload avatar
               </Button>
             </UploadField>
-          </FormField>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4">
-          <FormField label="Bảo hành" name="warrantyInformation">
-            <InputField placeholder="Ví dụ: 1 year warranty" />
-          </FormField>
-
-          <FormField label="Vận chuyển" name="shippingInformation">
-            <InputField placeholder="Ví dụ: Ships in 1-2 business days" />
-          </FormField>
-
-          <FormField label="Chính sách đổi trả" name="returnPolicy">
-            <InputField placeholder="Ví dụ: 30 days return policy" />
           </FormField>
         </div>
 
