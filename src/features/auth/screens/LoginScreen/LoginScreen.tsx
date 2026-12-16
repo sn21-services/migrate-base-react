@@ -9,6 +9,8 @@ import type { TypeLogin } from '../../types/auth.types';
 import { Button } from 'antd';
 import { useLogin } from '../../services/auth.services';
 import { LockFilled, UserOutlined } from '@ant-design/icons';
+import { Link } from 'react-router';
+import { AuthPathsEnum } from '../../constants/auth.paths';
 
 const LoginScreen = () => {
   const [form] = useForm<TypeLogin>();
@@ -60,6 +62,12 @@ const LoginScreen = () => {
             </div>
           </FormField>
         </AppForm>
+        <div className="flex items-center justify-center mb-2 gap-2">
+          <p className="text-sm text-gray-500">Chưa có tài khoản</p>
+          <Link className="font-bold text-sm" to={AuthPathsEnum.REGISTER}>
+            Sign up
+          </Link>
+        </div>
       </div>
     </div>
   );

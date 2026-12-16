@@ -15,6 +15,16 @@ export type TypeLogin = {
   expiresInMins: number;
 };
 
+export type TypeRegister = {
+  email: string;
+  username: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+  gender?: GENDER;
+  image?: string;
+};
+
 export type LoginResponseType = {
   id: number;
   username: string;
@@ -27,6 +37,10 @@ export type LoginResponseType = {
   image: string;
 };
 
+export type RegisterResponseType = Omit<
+  LoginResponseType,
+  'accessToken' | 'refreshToken'
+>;
 export type RefreshTokenResponse = {
   accessToken: string;
   refreshToken: string;

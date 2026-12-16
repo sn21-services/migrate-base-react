@@ -1,5 +1,6 @@
 import {
   AppstoreOutlined,
+  BookOutlined,
   ContainerOutlined,
   DesktopOutlined,
   MailOutlined,
@@ -28,6 +29,11 @@ export const MENU_APP: MenuItem[] = [
     key: '/todo',
     icon: <DesktopOutlined />,
     label: <Link to="/todo">Thiết kế chương trình</Link>,
+  },
+  {
+    key: '/books',
+    icon: <BookOutlined />,
+    label: <Link to="/books">Books</Link>,
   },
   { key: '3', icon: <ContainerOutlined />, label: 'Option 3' },
   {

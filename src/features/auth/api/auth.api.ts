@@ -7,8 +7,10 @@ import {
   type LoginResponseType,
   type RefreshTokenPayload,
   type RefreshTokenResponse,
+  type RegisterResponseType,
   type TypeAuthProfile,
   type TypeLogin,
+  type TypeRegister,
   type UserInfoType,
   AuthEndpoints,
 } from '@/features/auth';
@@ -31,3 +33,9 @@ export const Refresh = (
   instanceApi.post(AuthEndpoints.REFRESH, payload, {
     skipAuthRefresh: true,
   } as AxiosRequestConfig);
+
+export const Register = (
+  payload: TypeRegister
+): Promise<AxiosResponse<RegisterResponseType>> => {
+  return instanceApi.post(AuthEndpoints.REGISTER, payload);
+};

@@ -8,7 +8,7 @@ import type { RouteItemDef } from '@/types/routes.types';
 import { useAuthStore } from '@/features/auth';
 const NotFound = lazy(() => import('@/components/NotFound/NotFound'));
 
-const PUBLIC_PATH = ['/login'];
+const PUBLIC_PATH = ['/login', '/register'];
 
 const createRoute = (route: RouteItemDef, accessToken: string | null) => {
   const Layout = route.layout ?? DefaultLayout;
