@@ -3,62 +3,83 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createTodoApi,
   deletedTodoApi,
+  getTodoDetailApi,
   TodoListApi,
   updateTodoApi,
 } from '../api/todo.api';
 import type { TodoFormValues, TodoList } from '../types/todolist.types';
-import { Button, Input, Select, Switch, Table } from 'antd';
-import { useMemo, useState } from 'react';
+import { Button, Input, Modal, Select, Switch, Table } from 'antd';
+import { useEffect, useState } from 'react';
 import AppMessage from '@/components/Form/AppMessage/AppMessage';
+
+// Hook debounce tránh gọi API liên tục khi đang gõ phím
+function useDebounce<T>(value: T, delay = 400): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
 
 export const TodoListPage = () => {
   const [form] = useForm<TodoFormValues>();
   const queryClient = useQueryClient();
+
   const [editingItem, setEditingItem] = useState<TodoList | null>(null);
+  // 1. Sửa kiểu viewingId từ `string | number | null` thành `number | null` để bỏ `as any`
+  const [viewingId, setViewingId] = useState<number | null>(null);
 
   const [searchText, setSearchText] = useState<string>('');
+  const debouncedSearch = useDebounce(searchText, 400);
 
   const [statusFilter, setStatusFilter] = useState<
     'all' | 'completed' | 'pending'
   >('all');
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(5);
 
+  // 2. Đã xóa useEffect gọi setPage(1) tại đây (chuyển thẳng vào onChange của ô tìm kiếm bên dưới)
+
+  // Gọi API lấy danh sách kèm q, status, page, limit
   const {
-    data: todos,
+    data: responseData,
     isLoading,
     isError,
     refetch,
-  } = useQuery<TodoList[]>({
-    queryKey: ['todoList'],
+  } = useQuery({
+    queryKey: [
+      'todoList',
+      { q: debouncedSearch, status: statusFilter, page, limit },
+    ],
     queryFn: async () => {
-      const res = await TodoListApi();
+      const res = await TodoListApi({
+        q: debouncedSearch,
+        status: statusFilter,
+        page,
+        limit,
+      });
       return res.data;
     },
   });
 
-  //Lọc danh sách theo tên và trạng thái (status)
-
-  const filterTodo = useMemo(() => {
-    const newTodoList: TodoList[] = todos || [];
-    return newTodoList.filter(item => {
-      const matchesName = item.jobName
-        .toLowerCase()
-        .trim()
-        .includes(searchText.toLowerCase().trim());
-
-      const matchesStatus =
-        statusFilter === 'all'
-          ? true
-          : statusFilter === 'completed'
-            ? item.status === true
-            : item.status === false;
-
-      return matchesName && matchesStatus;
-    });
-  }, [todos, searchText, statusFilter]);
+  // Gọi API lấy chi tiết 1 công việc khi bấm "Chi tiết"
+  const { data: jobDetail, isLoading: isLoadingDetail } = useQuery<TodoList>({
+    queryKey: ['todoDetail', viewingId],
+    queryFn: async () => {
+      const res = await getTodoDetailApi(viewingId!);
+      return res.data;
+    },
+    enabled: viewingId !== null,
+  });
 
   const columns = [
     {
-      title: 'id',
+      title: 'ID',
       dataIndex: 'id',
       key: 'id',
     },
@@ -68,12 +89,12 @@ export const TodoListPage = () => {
       key: 'jobName',
     },
     {
-      title: 'description',
+      title: 'Description',
       dataIndex: 'description',
       key: 'description',
     },
     {
-      title: 'status',
+      title: 'Status',
       key: 'status',
       render(data: TodoList) {
         return data.status ? 'Đã hoàn thành' : 'Chưa hoàn thành';
@@ -85,8 +106,9 @@ export const TodoListPage = () => {
       render(_: unknown, record: TodoList) {
         return (
           <div className="flex gap-2 items-center">
+            <Button onClick={() => setViewingId(record.id)}>Chi tiết</Button>
             <Button onClick={() => handleEdit(record)}>Sửa</Button>
-            <Button onClick={() => deletedMutation.mutate(record.id)}>
+            <Button danger onClick={() => deletedMutation.mutate(record.id)}>
               Xóa
             </Button>
           </div>
@@ -102,25 +124,22 @@ export const TodoListPage = () => {
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
       form.resetFields();
       setStatusFilter('all');
+      setPage(1);
     },
     onError: () => {
       AppMessage.error('Thêm công việc thất bại!');
     },
   });
 
-  const handleResetField = () => {
-    form.resetFields();
-  };
-
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<TodoList> }) =>
+    mutationFn: ({ id, data }: { id: number; data: Partial<TodoList> }) =>
       updateTodoApi(id, data),
     onSuccess: () => {
       AppMessage.success('Cập nhật công việc thành công!');
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
+      queryClient.invalidateQueries({ queryKey: ['todoDetail'] });
       setEditingItem(null);
-      handleResetField();
-      setStatusFilter('all');
+      form.resetFields();
     },
     onError: () => {
       AppMessage.error('Cập nhật công việc thất bại!');
@@ -128,13 +147,13 @@ export const TodoListPage = () => {
   });
 
   const deletedMutation = useMutation({
-    mutationFn: (id: string) => deletedTodoApi(id),
+    mutationFn: (id: number) => deletedTodoApi(id),
     onSuccess: () => {
       AppMessage.success('Xóa công việc thành công!');
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
       if (editingItem) {
         setEditingItem(null);
-        handleResetField();
+        form.resetFields();
       }
     },
     onError: () => {
@@ -153,7 +172,9 @@ export const TodoListPage = () => {
         id: editingItem.id,
         data: payload,
       });
-    } else createMutation.mutate(payload);
+    } else {
+      createMutation.mutate(payload);
+    }
   };
 
   const handleEdit = (record: TodoList) => {
@@ -170,19 +191,15 @@ export const TodoListPage = () => {
     form.resetFields();
   };
 
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
   if (isError) {
     return (
-      <div>
+      <div className="p-4">
         <p>Lỗi tải dữ liệu</p>
-        <button type="button" onClick={() => refetch()}>
-          Thử lại
-        </button>
+        <Button onClick={() => refetch()}>Thử lại</Button>
       </div>
     );
   }
+
   return (
     <div className="p-4">
       <h1 className="font-bold text-xl mb-2">TODO LIST</h1>
@@ -190,7 +207,7 @@ export const TodoListPage = () => {
         onFinish={handleSubmit}
         form={form}
         initialValues={{
-          job_name: '',
+          jobName: '',
           description: '',
           status: false,
         }}
@@ -225,31 +242,81 @@ export const TodoListPage = () => {
         </FormField>
       </AppForm>
 
-      <div className="flex gap-4 items-center ">
+      <div className="flex gap-4 items-center my-4">
         <Input.Search
           className="flex-1"
           placeholder="Tìm kiếm theo tên công việc"
           allowClear
           value={searchText}
-          onChange={e => setSearchText(e.target.value)}
+          onChange={e => {
+            setSearchText(e.target.value);
+            setPage(1);
+          }}
         />
         <Select
           className="w-60"
           value={statusFilter}
-          onChange={value => setStatusFilter(value)}
+          onChange={value => {
+            setStatusFilter(value);
+            setPage(1);
+          }}
           options={[
             { value: 'all', label: 'Tất cả' },
             { value: 'completed', label: 'Hoàn thành' },
-            { value: 'spending', label: 'Chưa hoàn thành' },
+            { value: 'pending', label: 'Chưa hoàn thành' },
           ]}
         />
       </div>
+
       <Table
         rowKey={row => row.id}
-        dataSource={filterTodo}
+        dataSource={responseData?.data || []}
         columns={columns}
-        pagination={{ pageSize: 5 }}
+        loading={isLoading}
+        pagination={{
+          current: page,
+          pageSize: limit,
+          total: responseData?.pagination?.total || 0,
+          onChange: (newPage, newPageSize) => {
+            setPage(newPage);
+            setLimit(newPageSize);
+          },
+        }}
       />
+
+      <Modal
+        title="Chi tiết công việc"
+        open={viewingId !== null}
+        onCancel={() => setViewingId(null)}
+        footer={[
+          <Button key="close" onClick={() => setViewingId(null)}>
+            Đóng
+          </Button>,
+        ]}
+      >
+        {isLoadingDetail ? (
+          <p>Đang tải chi tiết...</p>
+        ) : jobDetail ? (
+          <div className="space-y-2 py-2">
+            <p>
+              <strong>ID:</strong> {jobDetail.id}
+            </p>
+            <p>
+              <strong>Tên công việc:</strong> {jobDetail.jobName}
+            </p>
+            <p>
+              <strong>Mô tả:</strong>{' '}
+              {jobDetail.description || 'Không có mô tả'}
+            </p>
+            <p>
+              <strong>Trạng thái:</strong>{' '}
+              {jobDetail.status ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
+            </p>
+          </div>
+        ) : (
+          <p>Không tìm thấy dữ liệu</p>
+        )}
+      </Modal>
     </div>
   );
 };

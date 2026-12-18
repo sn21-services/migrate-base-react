@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { Button, Input, Modal } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
@@ -37,8 +37,9 @@ export default function Book() {
   const [form] = useForm<CreateBookPayload>();
 
   const q = searchParams.get('q') || '';
-  const limit = Math.max(1, Number(searchParams.get('limit')) || 10);
-  const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const limit = isLoggedIn
+    ? Math.max(1, Number(searchParams.get('limit')) || 10)
+    : 5;
 
   const [searchValue, setSearchValue] = useState(q);
   const [prevQ, setPrevQ] = useState(q);
@@ -63,16 +64,26 @@ export default function Book() {
     return () => clearTimeout(timer);
   }, [searchValue, q, setSearchParams]);
 
-  const params: GetBookParams = {
+  const params: Omit<GetBookParams, 'page'> = {
     q: q.trim() || undefined,
     limit,
-    page,
   };
 
-  const { data: bookList = [], isPending } = useQuery({
-    queryKey: ['books', params],
-    queryFn: async () => (await GetBooks(params)).data,
-  });
+  const { data, isPending, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteQuery({
+      queryKey: ['books', params, isLoggedIn],
+      initialPageParam: 1,
+      queryFn: async ({ pageParam }) => {
+        return (await GetBooks({ ...params, page: pageParam })).data;
+      },
+      getNextPageParam: (lastPage, allPage) => {
+        if (!isLoggedIn) return undefined;
+        if (!lastPage || lastPage.length < limit) return undefined;
+        return allPage.length + 1;
+      },
+    });
+
+  const bookList: BookItem[] = data?.pages.flatMap(page => page) ?? [];
 
   const { mutate: createBook, isPending: createLoading } = useCreateBook();
   const { mutate: updateBook, isPending: updateLoading } = useUpdateBook();
@@ -83,13 +94,6 @@ export default function Book() {
       if (keyword.trim()) prev.set('q', keyword.trim());
       else prev.delete('q');
       prev.set('page', '1');
-      return prev;
-    });
-  };
-
-  const handleChangePage = (nextPage: number) => {
-    setSearchParams(prev => {
-      prev.set('page', String(nextPage));
       return prev;
     });
   };
@@ -162,20 +166,10 @@ export default function Book() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h1 className="font-bold text-2xl">Management Book</h1>
-
-        {isLoggedIn && (
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={handleOpenCreate}
-          >
-            Thêm sách mới
-          </Button>
-        )}
       </div>
 
       {/* Thanh tìm kiếm */}
-      <div className="mb-4 max-w-md">
+      <div className="mb-4 flex justify-between gap-5">
         <Input.Search
           placeholder="Tìm kiếm theo tên sách..."
           defaultValue={q}
@@ -185,6 +179,15 @@ export default function Book() {
           enterButton="Tìm kiếm"
           onSearch={handleSearch}
         />
+        {isLoggedIn && (
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={handleOpenCreate}
+          >
+            Thêm sách mới
+          </Button>
+        )}
       </div>
 
       {/* Bảng danh sách sách */}
@@ -197,18 +200,13 @@ export default function Book() {
       />
 
       {/* Phân trang */}
-      <div className="flex justify-end items-center gap-3 mt-4">
-        <Button disabled={page <= 1} onClick={() => handleChangePage(page - 1)}>
-          Trang trước
-        </Button>
-        <span className="text-sm font-medium">Trang {page}</span>
-        <Button
-          disabled={bookList.length < limit}
-          onClick={() => handleChangePage(page + 1)}
-        >
-          Trang sau
-        </Button>
-      </div>
+      {isLoggedIn && hasNextPage && (
+        <div className="flex justify-center">
+          <Button onClick={() => fetchNextPage()} loading={isFetchingNextPage}>
+            {isFetchingNextPage ? 'Đang tải...' : 'Xem thêm sách'}
+          </Button>
+        </div>
+      )}
 
       {/* Modal Thêm / Sửa sách */}
       <Modal

@@ -1,6 +1,7 @@
 export const TodoEndPoints = {
   GET_LIST: '/jobs',
+  GET_DETAIL: (id: number) => `/jobs/${id}`,
   CREATE: '/jobs',
-  UPDATE: (id: string) => `/jobs/${id}`,
-  DELETE: (id: string) => `/jobs/${id}`,
-} as const;
+  UPDATE: (id: number) => `/jobs/${id}`,
+  DELETE: (id: number) => `/jobs/${id}`,
+};
