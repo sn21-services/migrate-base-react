@@ -15,6 +15,13 @@ import {
   AuthEndpoints,
 } from '@/features/auth';
 
+type CustomAxiosConfig = AxiosRequestConfig & {
+  custom?: {
+    isFormData?: boolean;
+    skipSnakeCase?: boolean;
+  };
+};
+
 export const postAuthProfileApi = (
   payload: TypeAuthProfile
 ): Promise<AxiosResponse<ApiResponse<UserInfoType>>> => {
@@ -24,7 +31,10 @@ export const postAuthProfileApi = (
 export const Login = (
   payload: TypeLogin
 ): Promise<AxiosResponse<LoginResponseType>> => {
-  return instanceApi.post(AuthEndpoints.LOGIN, payload);
+  const config: CustomAxiosConfig = {
+    custom: { skipSnakeCase: true },
+  };
+  return instanceApi.post(AuthEndpoints.LOGIN, payload, config);
 };
 
 export const Refresh = (

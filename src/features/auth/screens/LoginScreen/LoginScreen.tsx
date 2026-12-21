@@ -2,6 +2,7 @@ import {
   AppForm,
   FormField,
   InputField,
+  InputNumberField,
   InputPasswordField,
   useForm,
 } from '@/components/Form';
@@ -53,6 +54,9 @@ const LoginScreen = () => {
               type={'password'}
               placeholder="Enter password"
             />
+          </FormField>
+          <FormField name="expiresInMins" label="ExpiresInMins">
+            <InputNumberField placeholder="Enter expiresInMins..." />
           </FormField>
           <FormField>
             <div className="flex items-center justify-center">
