@@ -39,3 +39,9 @@ export const Register = (
 ): Promise<AxiosResponse<RegisterResponseType>> => {
   return instanceApi.post(AuthEndpoints.REGISTER, payload);
 };
+
+export const Logout = () => {
+  return instanceApi.post(AuthEndpoints.LOGOUT, {}, {
+    skipAuthRefresh: true,
+  } as AxiosRequestConfig);
+};

@@ -4,12 +4,13 @@ export type TodoList = {
   description: string;
   status: boolean;
 };
+export type StatusFilter = 'all' | 'completed' | 'pending';
 
 export type TodoFormValues = Omit<TodoList, 'id'>;
 
 export type params = {
   q?: string;
-  status?: 'all' | 'completed' | 'pending';
+  status?: StatusFilter;
   limit?: number;
   page?: number;
 };

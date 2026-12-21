@@ -17,6 +17,7 @@ export const instanceApi = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
 });
 
 const requestInterceptor = (

@@ -1,5 +1,9 @@
 import { AppForm, FormField, InputField, useForm } from '@/components/Form';
+import AppMessage from '@/components/Form/AppMessage/AppMessage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, Modal, Select, Switch, Table } from 'antd';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   createTodoApi,
   deletedTodoApi,
@@ -7,67 +11,100 @@ import {
   TodoListApi,
   updateTodoApi,
 } from '../api/todo.api';
-import type { TodoFormValues, TodoList } from '../types/todolist.types';
-import { Button, Input, Modal, Select, Switch, Table } from 'antd';
-import { useEffect, useState } from 'react';
-import AppMessage from '@/components/Form/AppMessage/AppMessage';
+import { SearchInput } from '../components/SearchInput';
+import type {
+  params,
+  StatusFilter,
+  TodoFormValues,
+  TodoList,
+} from '../types/todolist.types';
+import { useDebounce } from '../services/todo.service';
 
-// Hook debounce tránh gọi API liên tục khi đang gõ phím
-function useDebounce<T>(value: T, delay = 400): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+const VALID_STATUSES: StatusFilter[] = ['all', 'completed', 'pending'];
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-
-  return debouncedValue;
-}
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'completed', label: 'Hoàn thành' },
+  { value: 'pending', label: 'Chưa hoàn thành' },
+];
 
 export const TodoListPage = () => {
   const [form] = useForm<TodoFormValues>();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [editingItem, setEditingItem] = useState<TodoList | null>(null);
-  // 1. Sửa kiểu viewingId từ `string | number | null` thành `number | null` để bỏ `as any`
   const [viewingId, setViewingId] = useState<number | null>(null);
 
-  const [searchText, setSearchText] = useState<string>('');
-  const debouncedSearch = useDebounce(searchText, 400);
+  // Đọc tham số từ URL
+  const q = searchParams.get('q') || '';
+  const rawStatus = searchParams.get('status') as StatusFilter;
+  const status: StatusFilter = VALID_STATUSES.includes(rawStatus)
+    ? rawStatus
+    : 'all';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const limit = Math.max(5, Number(searchParams.get('limit')) || 5);
 
-  const [statusFilter, setStatusFilter] = useState<
-    'all' | 'completed' | 'pending'
-  >('all');
-  const [page, setPage] = useState<number>(1);
-  const [limit, setLimit] = useState<number>(5);
+  // Cập nhật tham số lên URL
+  const updateQueryParams = useCallback(
+    (updates: params) => {
+      setSearchParams(
+        prev => {
+          const nextParams = new URLSearchParams(prev);
+          Object.entries(updates).forEach(([key, value]) => {
+            const isDefault =
+              value === undefined ||
+              value === '' ||
+              (key === 'status' && value === 'all') ||
+              (key === 'page' && value === 1);
 
-  // 2. Đã xóa useEffect gọi setPage(1) tại đây (chuyển thẳng vào onChange của ô tìm kiếm bên dưới)
+            if (isDefault) {
+              nextParams.delete(key);
+            } else {
+              nextParams.set(key, String(value));
+            }
+          });
+          return nextParams;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
-  // Gọi API lấy danh sách kèm q, status, page, limit
+  const [searchValue, setSearchValue] = useState<string>(q);
+  const [prevQ, setPrevQ] = useState(q);
+
+  if (q !== prevQ) {
+    setPrevQ(q);
+    setSearchValue(q);
+  }
+
+  const debouncedSearch = useDebounce(searchValue, 400);
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    if (trimmed !== q) {
+      updateQueryParams({ q: trimmed, page: 1 });
+    }
+  }, [debouncedSearch, q, updateQueryParams]);
+
+  // Gọi API lấy danh sách công việc
+  const queryParam: params = { q, status, page, limit };
+
   const {
     data: responseData,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: [
-      'todoList',
-      { q: debouncedSearch, status: statusFilter, page, limit },
-    ],
+    queryKey: ['todoList', queryParam],
     queryFn: async () => {
-      const res = await TodoListApi({
-        q: debouncedSearch,
-        status: statusFilter,
-        page,
-        limit,
-      });
+      const res = await TodoListApi(queryParam);
       return res.data;
     },
   });
 
-  // Gọi API lấy chi tiết 1 công việc khi bấm "Chi tiết"
+  // Gọi API lấy chi tiết công việc
   const { data: jobDetail, isLoading: isLoadingDetail } = useQuery<TodoList>({
     queryKey: ['todoDetail', viewingId],
     queryFn: async () => {
@@ -77,58 +114,16 @@ export const TodoListPage = () => {
     enabled: viewingId !== null,
   });
 
-  const columns = [
-    {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-    },
-    {
-      title: 'Job Name',
-      dataIndex: 'jobName',
-      key: 'jobName',
-    },
-    {
-      title: 'Description',
-      dataIndex: 'description',
-      key: 'description',
-    },
-    {
-      title: 'Status',
-      key: 'status',
-      render(data: TodoList) {
-        return data.status ? 'Đã hoàn thành' : 'Chưa hoàn thành';
-      },
-    },
-    {
-      title: 'Active',
-      key: 'Active',
-      render(_: unknown, record: TodoList) {
-        return (
-          <div className="flex gap-2 items-center">
-            <Button onClick={() => setViewingId(record.id)}>Chi tiết</Button>
-            <Button onClick={() => handleEdit(record)}>Sửa</Button>
-            <Button danger onClick={() => deletedMutation.mutate(record.id)}>
-              Xóa
-            </Button>
-          </div>
-        );
-      },
-    },
-  ];
-
+  // Các thao tác Thêm / Sửa / Xóa
   const createMutation = useMutation({
     mutationFn: (newData: TodoFormValues) => createTodoApi(newData),
     onSuccess: () => {
       AppMessage.success('Thêm công việc thành công!');
       queryClient.invalidateQueries({ queryKey: ['todoList'] });
       form.resetFields();
-      setStatusFilter('all');
-      setPage(1);
+      updateQueryParams({ q: '', status: 'all', page: 1 });
     },
-    onError: () => {
-      AppMessage.error('Thêm công việc thất bại!');
-    },
+    onError: () => AppMessage.error('Thêm công việc thất bại!'),
   });
 
   const updateMutation = useMutation({
@@ -141,9 +136,7 @@ export const TodoListPage = () => {
       setEditingItem(null);
       form.resetFields();
     },
-    onError: () => {
-      AppMessage.error('Cập nhật công việc thất bại!');
-    },
+    onError: () => AppMessage.error('Cập nhật công việc thất bại!'),
   });
 
   const deletedMutation = useMutation({
@@ -156,9 +149,7 @@ export const TodoListPage = () => {
         form.resetFields();
       }
     },
-    onError: () => {
-      AppMessage.error('Xóa công việc thất bại!');
-    },
+    onError: () => AppMessage.error('Xóa công việc thất bại!'),
   });
 
   const handleSubmit = (data: TodoFormValues) => {
@@ -167,11 +158,9 @@ export const TodoListPage = () => {
       description: data.description?.trim() || '',
       status: Boolean(data.status),
     };
+
     if (editingItem) {
-      updateMutation.mutate({
-        id: editingItem.id,
-        data: payload,
-      });
+      updateMutation.mutate({ id: editingItem.id, data: payload });
     } else {
       createMutation.mutate(payload);
     }
@@ -191,6 +180,31 @@ export const TodoListPage = () => {
     form.resetFields();
   };
 
+  const columns = [
+    { title: 'ID', dataIndex: 'id', key: 'id' },
+    { title: 'Job Name', dataIndex: 'jobName', key: 'jobName' },
+    { title: 'Description', dataIndex: 'description', key: 'description' },
+    {
+      title: 'Status',
+      key: 'status',
+      render: (data: TodoList) =>
+        data.status ? 'Đã hoàn thành' : 'Chưa hoàn thành',
+    },
+    {
+      title: 'Active',
+      key: 'Active',
+      render: (_: unknown, record: TodoList) => (
+        <div className="flex gap-2 items-center">
+          <Button onClick={() => setViewingId(record.id)}>Chi tiết</Button>
+          <Button onClick={() => handleEdit(record)}>Sửa</Button>
+          <Button danger onClick={() => deletedMutation.mutate(record.id)}>
+            Xóa
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   if (isError) {
     return (
       <div className="p-4">
@@ -203,26 +217,23 @@ export const TodoListPage = () => {
   return (
     <div className="p-4">
       <h1 className="font-bold text-xl mb-2">TODO LIST</h1>
+
       <AppForm
         onFinish={handleSubmit}
         form={form}
-        initialValues={{
-          jobName: '',
-          description: '',
-          status: false,
-        }}
+        initialValues={{ jobName: '', description: '', status: false }}
       >
         <FormField
-          name={'jobName'}
+          name="jobName"
           label="Job Name"
           rules={[{ required: true, message: 'Vui lòng nhập tên công việc' }]}
         >
           <InputField placeholder="Enter job name" />
         </FormField>
-        <FormField name={'description'} label="Description">
+        <FormField name="description" label="Description">
           <InputField placeholder="Enter description" />
         </FormField>
-        <FormField name={'status'} label="Status" valuePropName="checked">
+        <FormField name="status" label="Status" valuePropName="checked">
           <Switch
             checkedChildren="Hoàn thành"
             unCheckedChildren="Chưa hoàn thành"
@@ -243,33 +254,23 @@ export const TodoListPage = () => {
       </AppForm>
 
       <div className="flex gap-4 items-center my-4">
-        <Input.Search
+        <SearchInput
           className="flex-1"
           placeholder="Tìm kiếm theo tên công việc"
-          allowClear
-          value={searchText}
-          onChange={e => {
-            setSearchText(e.target.value);
-            setPage(1);
-          }}
+          onChange={setSearchValue}
+          onSearch={val => updateQueryParams({ q: val.trim(), page: 1 })}
+          value={searchValue}
         />
         <Select
           className="w-60"
-          value={statusFilter}
-          onChange={value => {
-            setStatusFilter(value);
-            setPage(1);
-          }}
-          options={[
-            { value: 'all', label: 'Tất cả' },
-            { value: 'completed', label: 'Hoàn thành' },
-            { value: 'pending', label: 'Chưa hoàn thành' },
-          ]}
+          value={status}
+          onChange={value => updateQueryParams({ status: value, page: 1 })}
+          options={STATUS_OPTIONS}
         />
       </div>
 
       <Table
-        rowKey={row => row.id}
+        rowKey="id"
         dataSource={responseData?.data || []}
         columns={columns}
         loading={isLoading}
@@ -278,8 +279,8 @@ export const TodoListPage = () => {
           pageSize: limit,
           total: responseData?.pagination?.total || 0,
           onChange: (newPage, newPageSize) => {
-            setPage(newPage);
-            setLimit(newPageSize);
+            const targetPage = newPageSize !== limit ? 1 : newPage;
+            updateQueryParams({ page: targetPage, limit: newPageSize });
           },
         }}
       />
