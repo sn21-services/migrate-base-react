@@ -23,11 +23,19 @@ const AppHeader = () => {
           {token ? (
             <Button onClick={logout}>Logout</Button>
           ) : (
-            <div className="flex  gap-2 items-center">
-              <Link className="text-[14px]" to={AuthPathsEnum.LOGIN}>
+            <div className="flex  gap-2 items-center font-bold">
+              <Link
+                className="text-[14px] py-1 px-5 rounded-2xl bg-yellow-800 text-white
+                  "
+                to={AuthPathsEnum.LOGIN}
+              >
                 Login
               </Link>
-              <Link to={AuthPathsEnum.REGISTER} className="text-[14px]">
+              <Link
+                to={AuthPathsEnum.REGISTER}
+                className="text-[14px] py-1 px-5 rounded-2xl bg-blue-500 text-white
+                  "
+              >
                 Sign up
               </Link>
             </div>
