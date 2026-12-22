@@ -20,5 +20,12 @@ const REGISTER_SCREEN: RouteItemDef = {
   ),
   layout: AuthLayout,
 };
+const AUTH_PROFILE: RouteItemDef = {
+  id: 'PROFILE',
+  path: AuthPathsEnum.PROFILE,
+  Component: lazy(
+    () => import('@/features/auth/screens/profileScreen/profileScreen')
+  ),
+};
 
-export const AUTH_ROUTES = [LOGIN_SCREEN, REGISTER_SCREEN];
+export const AUTH_ROUTES = [LOGIN_SCREEN, REGISTER_SCREEN, AUTH_PROFILE];

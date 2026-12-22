@@ -11,6 +11,9 @@ import {
   type TypeAuthProfile,
   type TypeLogin,
   type TypeRegister,
+  type UpdateProfile,
+  type updateProfileResponse,
+  type UploadImageResponse,
   type UserInfoType,
   AuthEndpoints,
 } from '@/features/auth';
@@ -39,10 +42,12 @@ export const Login = (
 
 export const Refresh = (
   payload: RefreshTokenPayload
-): Promise<AxiosResponse<RefreshTokenResponse>> =>
-  instanceApi.post(AuthEndpoints.REFRESH, payload, {
-    skipAuthRefresh: true,
-  } as AxiosRequestConfig);
+): Promise<AxiosResponse<RefreshTokenResponse>> => {
+  const config: CustomAxiosConfig = {
+    custom: { skipSnakeCase: true },
+  };
+  return instanceApi.post(AuthEndpoints.REFRESH, payload, config);
+};
 
 export const Register = (
   payload: TypeRegister
@@ -54,4 +59,27 @@ export const Logout = () => {
   return instanceApi.post(AuthEndpoints.LOGOUT, {}, {
     skipAuthRefresh: true,
   } as AxiosRequestConfig);
+};
+
+export const UpdatedProfile = (
+  data: UpdateProfile
+): Promise<AxiosResponse<updateProfileResponse>> => {
+  const config: CustomAxiosConfig = {
+    custom: { skipSnakeCase: true },
+  };
+  return instanceApi.put(AuthEndpoints.AUTH_PROFILE, data, config);
+};
+
+export const UploadImage = (
+  file: File
+): Promise<AxiosResponse<UploadImageResponse>> => {
+  const formData = new FormData();
+  formData.append('image', file);
+  const config: CustomAxiosConfig = {
+    custom: {
+      isFormData: true,
+      skipSnakeCase: true,
+    },
+  };
+  return instanceApi.post('/upload', formData, config);
 };

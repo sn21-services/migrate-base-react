@@ -6,7 +6,8 @@ import { Button } from 'antd';
 
 const AppHeader = () => {
   const token = useAuthStore(s => s.accessToken);
-  const { logout } = useAuthStore();
+  const { logout, user } = useAuthStore();
+
   return (
     <header className="border-b border-gray-100 p-3 fixed top-0 left-0 right-0 z-50 bg-white flex items-center justify-between">
       <section className="flex items-center gap-3">
@@ -46,6 +47,22 @@ const AppHeader = () => {
           >
             TodoList
           </Link>
+          {token ? (
+            <Link to="/profile">
+              <img
+                src={
+                  user?.image ??
+                  'https://images.icon-icons.com/3446/PNG/512/account_profile_user_avatar_icon_219236.png'
+                }
+                alt="avatar"
+                className="w-10 h-10 rounded-full"
+                width={5}
+                height={5}
+              />
+            </Link>
+          ) : (
+            ''
+          )}
         </div>
       </section>
     </header>
