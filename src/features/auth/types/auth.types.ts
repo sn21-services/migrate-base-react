@@ -76,5 +76,6 @@ export type updateProfileResponse = {
 };
 
 export type UploadImageResponse = {
+  publicId: string;
   url: string;
 };

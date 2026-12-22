@@ -83,3 +83,31 @@ export const UploadImage = (
   };
   return instanceApi.post('/upload', formData, config);
 };
+
+export const UploadImageMultiple = (
+  files: File[]
+): Promise<AxiosResponse<UploadImageResponse[]>> => {
+  const formData = new FormData();
+  files.forEach(file => {
+    formData.append('images', file);
+  });
+  const config: CustomAxiosConfig = {
+    custom: {
+      isFormData: true,
+      skipSnakeCase: true,
+    },
+  };
+  return instanceApi.post('upload/multiple', formData, config);
+};
+
+export const DeleteImage = (
+  publicId: string
+): Promise<AxiosResponse<{ message: string; result: string }>> => {
+  const config: CustomAxiosConfig = {
+    data: { publicId },
+    custom: {
+      skipSnakeCase: true,
+    },
+  };
+  return instanceApi.delete('/upload', config);
+};
