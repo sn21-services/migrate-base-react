@@ -1,9 +1,11 @@
 import {
   AppstoreOutlined,
+  BookOutlined,
   ContainerOutlined,
   DesktopOutlined,
   MailOutlined,
   PieChartOutlined,
+  ProductOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Link } from 'react-router';
@@ -19,9 +21,19 @@ export const MENU_APP: MenuItem[] = [
     label: <Link to={HomePathsEnum.HOME}>Trang chủ</Link>,
   },
   {
+    key: '/products',
+    icon: <ProductOutlined />,
+    label: <Link to="/products">Products</Link>,
+  },
+  {
     key: '/todo',
     icon: <DesktopOutlined />,
     label: <Link to="/todo">Thiết kế chương trình</Link>,
+  },
+  {
+    key: '/books',
+    icon: <BookOutlined />,
+    label: <Link to="/books">Books</Link>,
   },
   { key: '3', icon: <ContainerOutlined />, label: 'Option 3' },
   {

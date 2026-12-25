@@ -2,7 +2,7 @@ import { lazy } from 'react';
 
 import type { RouteItemDef } from '@/types/routes.types';
 import { AuthPathsEnum } from '@/features/auth';
-import { BlankLayout } from '@/layouts';
+import { AuthLayout } from '@/layouts';
 
 const LOGIN_SCREEN: RouteItemDef = {
   id: 'LOGIN',
@@ -10,7 +10,22 @@ const LOGIN_SCREEN: RouteItemDef = {
   Component: lazy(
     () => import('@/features/auth/screens/LoginScreen/LoginScreen')
   ),
-  layout: BlankLayout,
+  layout: AuthLayout,
+};
+const REGISTER_SCREEN: RouteItemDef = {
+  id: 'REGISTER',
+  path: AuthPathsEnum.REGISTER,
+  Component: lazy(
+    () => import('@/features/auth/screens/registerScreen/registerScreen')
+  ),
+  layout: AuthLayout,
+};
+const AUTH_PROFILE: RouteItemDef = {
+  id: 'PROFILE',
+  path: AuthPathsEnum.PROFILE,
+  Component: lazy(
+    () => import('@/features/auth/screens/profileScreen/profileScreen')
+  ),
 };
 
-export const AUTH_ROUTES = [LOGIN_SCREEN];
+export const AUTH_ROUTES = [LOGIN_SCREEN, REGISTER_SCREEN, AUTH_PROFILE];
